@@ -65,7 +65,7 @@ exports.feeCollection = async (req, res) => {
   try {
     // invoices grouped by month
     const [rows] = await db.query(
-      `SELECT
+     /* `SELECT
          DATE_FORMAT(created_at,'%b') AS month,
          SUM(paid_amount)            AS collected,
          SUM(amount - paid_amount)   AS pending
@@ -73,7 +73,20 @@ exports.feeCollection = async (req, res) => {
        WHERE admin_id=? AND created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
        GROUP BY YEAR(created_at), MONTH(created_at)
        ORDER BY YEAR(created_at), MONTH(created_at)`,
+      [req.admin.id]  */
+	`SELECT
+         DATE_FORMAT(created_at,'%b') AS month,
+         MONTH(created_at) AS m,
+         YEAR(created_at) AS y,
+         SUM(paid_amount) AS collected,
+         SUM(amount - paid_amount) AS pending
+       FROM invoices
+       WHERE admin_id=? 
+       AND created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
+       GROUP BY y, m, month
+       ORDER BY y, m`,
       [req.admin.id]
+
     );
     res.json({ success: true, data: rows });
   } catch (err) {
@@ -85,21 +98,44 @@ exports.feeCollection = async (req, res) => {
 exports.financeOverview = async (req, res) => {
   try {
     // income = fee collected per month
-    const [income] = await db.query(
-      `SELECT DATE_FORMAT(created_at,'%b') AS month, MONTH(created_at) AS m, YEAR(created_at) AS y,
+       const [income] = await db.query(
+   /*   `SELECT DATE_FORMAT(created_at,'%b') AS month, MONTH(created_at) AS m, YEAR(created_at) AS y,
               SUM(paid_amount) AS income
        FROM invoices
        WHERE admin_id=? AND created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
-       GROUP BY y,m ORDER BY y,m`,
+       GROUP BY y, m ORDER BY y,m`, */
+	 `SELECT 
+      DATE_FORMAT(created_at,'%b') AS month,
+      MONTH(created_at) AS m,
+      YEAR(created_at) AS y,
+      SUM(paid_amount) AS income
+   FROM invoices
+   WHERE admin_id=? 
+   AND created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
+   GROUP BY y, m, month
+   ORDER BY y, m`,
+
       [req.admin.id]
     );
     // expense = payroll + expenses per month
     const [expense] = await db.query(
-      `SELECT DATE_FORMAT(record_date,'%b') AS month, MONTH(record_date) AS m, YEAR(record_date) AS y,
+     /*  `SELECT DATE_FORMAT(record_date,'%b') AS month, MONTH(record_date) AS m, YEAR(record_date) AS y,
               SUM(amount) AS expense
        FROM finance_records
        WHERE admin_id=? AND record_date >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
-       GROUP BY y,m ORDER BY y,m`,
+       GROUP BY y,m ORDER BY y,m`,  */
+	 `SELECT 
+      DATE_FORMAT(record_date,'%b') AS month,
+      MONTH(record_date) AS m,
+      YEAR(record_date) AS y,
+      SUM(amount) AS expense
+   FROM finance_records
+   WHERE admin_id=? 
+   AND record_date >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
+   GROUP BY y, m, month
+   ORDER BY y, m`,
+
+
       [req.admin.id]
     );
 

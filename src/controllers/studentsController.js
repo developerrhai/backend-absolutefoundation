@@ -10,7 +10,7 @@ exports.getAll = async (req, res) => {
  let sql = "SELECT * FROM students WHERE 1=1";
     const params = [];
 
-    if (standard) { sql += " AND standard = ?"; params.push(standard); }
+    if (standard) { sql += " AND standard LIKE ?"; params.push(`%${standard}%`); }
     if (board)     { sql += " AND board LIKE ?"; params.push(`%${board}%`); }
     if (location)  { sql += " AND location = ?"; params.push(location); }
     if (search) {
@@ -44,15 +44,15 @@ exports.getOne = async (req, res) => {
 /* POST /api/students */
 exports.create = async (req, res) => {
   try {
-    const { name, email, phone, father_name, father_phone, board, standard, course, location, institute, fee, paid_fee } = req.body;
+    const { name, email, phone, father_name, father_phone, standard, course, fee, paid_fee } = req.body;
     if (!name) return res.status(400).json({ success: false, message: "Name is required" });
 
     const [result] = await db.query(
       `INSERT INTO students
-         (admin_id,name,email,phone,father_name,father_phone,board,standard,course,location,institute,fee,paid_fee)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+         (admin_id,name,email,phone,father_name,father_phone,standard,course,fee,paid_fee)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
       [req.admin.id, name, email||null, phone||"", father_name||"", father_phone||"",
-       board||"", standard||"", course||"", location||"", institute||"", fee||0, paid_fee||0]
+        standard||"", course||"", fee||0, paid_fee||0]
     );
     res.status(201).json({ success: true, message: "Student created", id: result.insertId });
   } catch (err) {
@@ -83,7 +83,7 @@ exports.update = async (req, res) => {
 exports.remove = async (req, res) => {
   try {
     const [result] = await db.query(
-      "DELETE FROM students WHERE id = ? AND (admin_id = ? OR admin_id = 8)",
+      "DELETE FROM students WHERE id = ? AND (admin_id = ? OR admin_id = 8 OR admin_id = 1)",
       [req.params.id, req.admin.id]
     );
     if (!result.affectedRows) return res.status(404).json({ success: false, message: "Student not found" });

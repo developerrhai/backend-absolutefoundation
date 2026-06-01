@@ -1,4 +1,6 @@
 const db = require("../config/db");
+const { snapshotRanksForAdmin } = require("../services/performanceSnapshotService");
+
 
 async function ensureTable() {
   await db.query(`
@@ -8,6 +10,7 @@ async function ensureTable() {
       student_id INT NOT NULL,
       subject VARCHAR(120) NOT NULL,
       marks DECIMAL(10,2) NOT NULL DEFAULT 0,
+      total_marks DECIMAL(10,2) NULL DEFAULT 100,
       examination VARCHAR(150) NOT NULL,
       exam_date DATE NOT NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -16,6 +19,19 @@ async function ensureTable() {
       INDEX idx_exam_date (exam_date)
     )
   `);
+ try {
+    const [cols] = await db.query(
+      "SHOW COLUMNS FROM teacher_student_assessments LIKE 'total_marks'"
+    );
+    if (!cols.length) {
+      await db.query(
+        "ALTER TABLE teacher_student_assessments ADD COLUMN total_marks DECIMAL(10,2) NULL DEFAULT 100 AFTER marks"
+      );
+    }
+  } catch (_) {
+    /* column may already exist */
+  }
+
 }
 
 exports.getLatestAll = async (req, res) => {
@@ -23,7 +39,7 @@ exports.getLatestAll = async (req, res) => {
     await ensureTable();
     const [rows] = await db.query(
       `
-      SELECT a.student_id, a.subject, a.marks, a.examination, a.exam_date
+      SELECT a.student_id, a.subject, a.marks, a.total_marks, a.examination, a.exam_date
       FROM teacher_student_assessments a
       INNER JOIN (
         SELECT student_id, MAX(CONCAT(exam_date, '|', LPAD(id, 10, '0'))) AS latest_key
@@ -53,7 +69,7 @@ exports.getByStudent = async (req, res) => {
 
     const [rows] = await db.query(
       `
-      SELECT id, student_id, subject, marks, examination, exam_date, created_at, updated_at
+      SELECT id, student_id, subject, marks, total_marks, examination, exam_date, created_at, updated_at
       FROM teacher_student_assessments
       WHERE admin_id = ? AND student_id = ?
       ORDER BY exam_date DESC, id DESC
@@ -71,7 +87,7 @@ exports.createByStudent = async (req, res) => {
   try {
     await ensureTable();
     const studentId = Number(req.params.studentId);
-    const { subject, marks, examination, exam_date } = req.body;
+    const { subject, marks, total_marks, examination, exam_date } = req.body;
 
     if (!studentId) {
       return res.status(400).json({ success: false, message: "Valid student id is required" });
@@ -83,7 +99,16 @@ exports.createByStudent = async (req, res) => {
     if (Number.isNaN(marksNum) || marksNum < 0) {
       return res.status(400).json({ success: false, message: "Marks must be a valid non-negative number" });
     }
-
+   const totalMarksNum =
+      total_marks !== undefined && total_marks !== null && total_marks !== ""
+        ? Number(total_marks)
+        : 100;
+    if (Number.isNaN(totalMarksNum) || totalMarksNum <= 0) {
+      return res.status(400).json({ success: false, message: "Total marks must be greater than zero" });
+    }
+    if (marksNum > totalMarksNum) {
+      return res.status(400).json({ success: false, message: "Marks cannot exceed total marks" });
+    }
     const [studentRows] = await db.query(
       "SELECT id FROM students WHERE id = ?",
       [studentId]
@@ -118,11 +143,28 @@ exports.createByStudent = async (req, res) => {
     await db.query(
       `
       INSERT INTO teacher_student_assessments
-      (admin_id, student_id, subject, marks, examination, exam_date)
-      VALUES (?, ?, ?, ?, ?, ?)
+      (admin_id, student_id, subject, marks, total_marks, examination, exam_date)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
       `,
-      [req.admin.id, studentId, String(subject).trim(), marksNum, String(examination).trim(), exam_date]
+         [
+        req.admin.id,
+        studentId,
+        String(subject).trim(),
+        marksNum,
+        totalMarksNum,
+        String(examination).trim(),
+        exam_date,
+      ]
     );
+
+     try {
+      await snapshotRanksForAdmin(req.admin.id);
+    } catch (snapErr) {
+      console.error("Rank snapshot failed:", snapErr.message);
+    }
+
+
+
     res.status(201).json({ success: true, message: "Assessment added" });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

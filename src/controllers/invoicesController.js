@@ -7,7 +7,7 @@ function computeStatus(amount, paidAmount, dueDate) {
   return "Pending";
 }
 
-exports.getAll = async (req, res) => {
+/* exports.getAll = async (req, res) => {
   try {
     const { status } = req.query;
     let sql = "SELECT * FROM invoices WHERE (admin_id = ? OR admin_id = 8)";
@@ -19,7 +19,40 @@ exports.getAll = async (req, res) => {
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
+}; */
+
+
+exports.getAll = async (req, res) => {
+  try {
+    const { status } = req.query;
+
+    let sql = `
+      SELECT 
+        i.*,
+        s.phone AS student_phone
+      FROM invoices i
+      LEFT JOIN students s ON s.id = i.student_id
+      WHERE (i.admin_id = ? OR i.admin_id = 8)
+    `;
+
+    const params = [req.admin.id];
+
+    if (status && status !== "all") {
+      sql += " AND i.status = ?";
+      params.push(status);
+    }
+
+    sql += " ORDER BY i.created_at DESC";
+
+    const [rows] = await db.query(sql, params);
+    res.json({ success: true, data: rows });
+
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 };
+
+
 
 exports.getOne = async (req, res) => {
   try {

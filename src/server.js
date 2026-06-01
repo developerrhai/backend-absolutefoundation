@@ -6,23 +6,27 @@ const cors    = require("cors");
 const morgan  = require("morgan");
 const db      = require("./config/db");
 
+
 const app = express();
 
 /* ── Middleware ─────────────────────────────────────────── */
+app.use(morgan("dev"));
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || "https://financereactjs.vercel.app",
+  origin: process.env.FRONTEND_URL || "https://absolutefoundation.vercel.app",
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
  allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true,
 }));
 
-app.options("https://financereactjs.vercel.app", cors()); // ✅ ADD THIS
+app.options("https://absolutefoundation.vercel.app", cors()); // ✅ ADD THIS
 
-app.use(express.json());
+app.use(express.json({ limit: "20mb" }));
+app.use(express.urlencoded({ limit: "20mb", extended: true }));
 app.use(morgan("dev"));
 
-/* ── Routes ─────────────────────────────────────────────── */
 
+app.use("/invoices", express.static(path.join(__dirname, "uploads/invoices")));
 
 /* ── Routes ─────────────────────────────────────────────── */
 
@@ -39,7 +43,7 @@ app.use("/api/dashboard", require("./routes/dashboard"));
 app.use("/api/admissions/public", require("./routes/admissionPublic"));
 app.use("/api/inquiries/public", require("./routes/inquiryPublic"));
 app.use("/api/teacher-updates/public", require("./routes/teacherUpdatePublic"));
-app.use("/api/inquiry-extra", require("./routes/inquiryExtra"));
+//app.use("/api/inquiry-extra", require("./routes/inquiryExtra"));
 app.use("/api/teacher-updates", require("./routes/teacherUpdates"));
 app.use("/api/inquiry-extra", require("./routes/inquiryExtra"));
 app.use("/api/teacher-student-assessments", require("./routes/teacherStudentAssessments"));
@@ -52,7 +56,9 @@ app.use("/api/boards",  require("./routes/boards"));
 app.use("/api/branches",  require("./routes/branchRoute"));
 app.use("/api/assign-teacher",  require("./routes/teacherAssignRoute"));
 app.use("/api/admin",     require("./routes/scheduleRoute"));
-
+app.use("/api/whatsapp", require("./routes/whatsapp"));
+app.use("/api/student-attendance", require("./routes/studentAttendance"));
+app.use("/api/student-rank-history", require("./routes/studentRankHistory"));
 
 /* ── Health check ───────────────────────────────────────── */
 app.get("/api/health", (_req, res) =>

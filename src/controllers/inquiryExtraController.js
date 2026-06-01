@@ -6,8 +6,8 @@ exports.getAll = async (_req, res) => {
       `SELECT
          id, name, phone, father_name, father_phone, course, location, board, standard,
          status, video, dob, email, address, college_name, college_timing, last_exam_marks,
-         father_occupation, mother_occupation, future_plans, reference, sibling_name, sex,
-         taking_coaching, hostel_required, admin_id, inquiry_date
+         father_occupation, mother_occupation, reference, sibling_name, sex,
+         taking_coaching, admin_id, inquiry_date
        FROM inquiry_extra
        ORDER BY inquiry_date DESC, id DESC`
     );
@@ -38,13 +38,11 @@ exports.createInquiryExtra = async (req, res) => {
       last_exam_marks,
       college_name,
       college_timing,
-      future_plans,
       father_occupation,
       mother_occupation,
       sibling_name,
       reference,
       taking_coaching,
-      hostel_required,
       inquiry_date,
     } = req.body;
 
@@ -61,9 +59,9 @@ exports.createInquiryExtra = async (req, res) => {
       `INSERT INTO inquiry_extra (
         name, phone, father_name, father_phone, dob, sex, email, address,
         standard, course, last_exam_marks, college_name, college_timing,
-        future_plans, father_occupation, mother_occupation, sibling_name,
-        reference, taking_coaching, hostel_required, inquiry_date
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        father_occupation, mother_occupation, sibling_name,
+        reference, taking_coaching, inquiry_date
+      ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         name,
         phone,
@@ -78,13 +76,11 @@ exports.createInquiryExtra = async (req, res) => {
         last_exam_marks,
         college_name,
         college_timing,
-        future_plans,
         father_occupation,
         mother_occupation,
         sibling_name,
         reference,
         taking_coaching,
-        hostel_required,
         inquiry_date,
       ]
     );
